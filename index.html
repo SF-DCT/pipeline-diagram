@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIライティングパイプライン — コンテキスト連携図</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #f7f6f3;
+    color: #1a1a1a;
+    padding: 48px 32px 80px;
+    line-height: 1.6;
+  }
+
+  /* ── ヘッダー ── */
+  .page-header {
+    max-width: 1100px;
+    margin: 0 auto 56px;
+  }
+  .page-header h1 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+  }
+  .page-header p {
+    font-size: 14px;
+    color: #666;
+  }
+
+  /* ── セクション共通 ── */
+  section {
+    max-width: 1100px;
+    margin: 0 auto 72px;
+  }
+  section > h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 24px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #ddd;
+  }
+
+  /* ════════════════════════════════════════
+     SECTION 1: 3レイヤー構造
+  ════════════════════════════════════════ */
+  .layers {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .layer {
+    position: relative;
+    padding: 28px 32px;
+    border-left: 4px solid;
+  }
+  .layer:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    bottom: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 14px solid #bbb;
+    z-index: 2;
+  }
+  .layer:not(:last-child) {
+    margin-bottom: 20px;
+  }
+
+  /* レイヤー1: 個別入力 */
+  .layer--input {
+    background: #fff;
+    border-color: #e8b931;
+  }
+  .layer--input .layer-tag { background: #fef3c7; color: #92600a; }
+
+  /* レイヤー2: プロンプト */
+  .layer--prompt {
+    background: #fff;
+    border-color: #3b82f6;
+  }
+  .layer--prompt .layer-tag { background: #dbeafe; color: #1e40af; }
+
+  /* レイヤー3: コンテキスト */
+  .layer--context {
+    background: #fff;
+    border-color: #10b981;
+  }
+  .layer--context .layer-tag { background: #d1fae5; color: #065f46; }
+
+  .layer-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-bottom: 10px;
+  }
+  .layer h3 {
+    font-size: 18px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+  .layer .layer-desc {
+    font-size: 14px;
+    color: #555;
+    margin-bottom: 10px;
+  }
+  .layer .layer-example {
+    font-size: 13px;
+    color: #777;
+    background: #f9f9f7;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-style: italic;
+  }
+  .layer-meta {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #999;
+  }
+  .layer-meta span {
+    background: #f3f3f0;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  /* 合成の式 */
+  .formula {
+    text-align: center;
+    padding: 20px 0 0;
+    margin-top: 8px;
+  }
+  .formula-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: #1a1a1a;
+    color: #fff;
+    padding: 14px 28px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .formula-box .op { color: #888; font-size: 18px; }
+  .formula-box .chip {
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+  .chip--y { background: #fef3c7; color: #92600a; }
+  .chip--b { background: #dbeafe; color: #1e40af; }
+  .chip--g { background: #d1fae5; color: #065f46; }
+  .chip--result { background: #fff; color: #1a1a1a; }
+
+  /* ════════════════════════════════════════
+     SECTION 2: パイプラインフロー
+  ════════════════════════════════════════ */
+  .pipeline {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 16px;
+  }
+  .phase {
+    flex-shrink: 0;
+    position: relative;
+  }
+  .phase:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-left: 10px solid #ccc;
+    z-index: 2;
+  }
+
+  .phase-header {
+    padding: 10px 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .phase--analysis .phase-header { background: #ede9fe; color: #5b21b6; }
+  .phase--human .phase-header { background: #fef3c7; color: #92600a; }
+  .phase--structure .phase-header { background: #dbeafe; color: #1e40af; }
+  .phase--writing .phase-header { background: #d1fae5; color: #065f46; }
+
+  .phase-body {
+    padding: 16px 16px 20px;
+    background: #fff;
+    min-height: 180px;
+  }
+  .phase--analysis .phase-body { border-top: 3px solid #8b5cf6; }
+  .phase--human .phase-body { border-top: 3px solid #e8b931; }
+  .phase--structure .phase-body { border-top: 3px solid #3b82f6; }
+  .phase--writing .phase-body { border-top: 3px solid #10b981; }
+
+  .step {
+    font-size: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0f0ec;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .step:last-child { border-bottom: none; }
+  .step-num {
+    font-weight: 700;
+    font-size: 10px;
+    color: #aaa;
+    flex-shrink: 0;
+    width: 36px;
+  }
+  .step-name {
+    color: #333;
+    font-weight: 500;
+  }
+
+  /* ════════════════════════════════════════
+     SECTION 3: コンテキスト × ステップ マッピング
+  ════════════════════════════════════════ */
+  .mapping-grid {
+    display: grid;
+    grid-template-columns: 200px repeat(4, 1fr);
+    gap: 1px;
+    background: #ddd;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .mapping-grid .cell {
+    background: #fff;
+    padding: 12px 14px;
+    font-size: 12px;
+  }
+  .mapping-grid .cell--header {
+    background: #f5f5f2;
+    font-weight: 700;
+    font-size: 11px;
+    color: #666;
+    text-align: center;
+  }
+  .mapping-grid .cell--row-header {
+    background: #fafaf8;
+    font-weight: 700;
+    font-size: 12px;
+    color: #333;
+    display: flex;
+    align-items: center;
+  }
+  .mapping-grid .cell--row-header .section-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: #10b981;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 10px;
+    font-weight: 900;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .dot {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    margin: 0 auto;
+  }
+  .dot--primary { background: #10b981; }
+  .dot--secondary { background: #a7f3d0; }
+  .dot--none { background: #f0f0ec; }
+  .cell--center { text-align: center; display: flex; align-items: center; justify-content: center; }
+
+  /* ════════════════════════════════════════
+     SECTION 4: 重複の棲み分け
+  ════════════════════════════════════════ */
+  .overlap-container {
+    display: grid;
+    grid-template-columns: 1fr 80px 1fr;
+    gap: 0;
+    align-items: stretch;
+  }
+  .overlap-col {
+    padding: 24px;
+    border-radius: 8px;
+  }
+  .overlap-col--prompt {
+    background: #eff6ff;
+    border: 2px solid #bfdbfe;
+  }
+  .overlap-col--context {
+    background: #ecfdf5;
+    border: 2px solid #a7f3d0;
+  }
+  .overlap-col h3 {
+    font-size: 14px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .overlap-col .subtitle {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 16px;
+  }
+  .overlap-item {
+    font-size: 13px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 4px;
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .overlap-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .overlap-center::before {
+    content: '';
+    position: absolute;
+    top: 20%;
+    bottom: 20%;
+    left: 50%;
+    width: 2px;
+    background: repeating-linear-gradient(to bottom, #ccc 0, #ccc 4px, transparent 4px, transparent 8px);
+    transform: translateX(-50%);
+  }
+  .overlap-label {
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 900;
+    color: #888;
+    text-align: center;
+    line-height: 1.2;
+    z-index: 1;
+  }
+
+  /* ════════════════════════════════════════
+     SECTION 5: n8n注入イメージ
+  ════════════════════════════════════════ */
+  .inject-flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .inject-node {
+    padding: 16px 20px;
+    border-radius: 8px;
+    text-align: center;
+    min-width: 160px;
+  }
+  .inject-node h4 {
+    font-size: 13px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .inject-node p {
+    font-size: 11px;
+    color: #666;
+    line-height: 1.4;
+  }
+  .inject-node--source {
+    background: #f5f5f2;
+    border: 2px solid #ddd;
+  }
+  .inject-node--merge {
+    background: #1a1a1a;
+    color: #fff;
+    min-width: 200px;
+  }
+  .inject-node--merge p { color: #aaa; }
+  .inject-node--output {
+    background: #ecfdf5;
+    border: 2px solid #a7f3d0;
+  }
+  .inject-arrow {
+    font-size: 20px;
+    color: #bbb;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── フッター ── */
+  .page-footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-top: 32px;
+    border-top: 1px solid #e0e0dc;
+    font-size: 12px;
+    color: #aaa;
+  }
+
+  /* ── レスポンシブ ── */
+  @media (max-width: 900px) {
+    .overlap-container { grid-template-columns: 1fr; gap: 16px; }
+    .overlap-center { display: none; }
+    .mapping-grid { font-size: 11px; grid-template-columns: 140px repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<header class="page-header">
+  <h1>AIライティングパイプライン — コンテキスト連携図</h1>
+  <p>writing-context.md と各ステップのプロンプトがどう連携するか。SFEC（電気工事のセーフリー）を例に。</p>
+</header>
+
+<!-- ──────────────────────────────────────
+  SECTION 1: 3レイヤー構造
+─────────────────────────────────────── -->
+<section>
+  <h2>01 — 3つのレイヤー</h2>
+
+  <div class="layers">
+    <!-- レイヤー1 -->
+    <div class="layer layer--input">
+      <span class="layer-tag">レイヤー1: 個別入力（Step 0）</span>
+      <h3>記事ごとに変わる「指示」</h3>
+      <p class="layer-desc">対策KW、記事の方向性、読者にしてほしい意思決定・行動変化</p>
+      <div class="layer-example">例: KW「エアコン取付 費用」/ 方向性「相場感を伝え、比較検討を促す」</div>
+      <div class="layer-meta">
+        <span>入力元: スプレッドシート Step 0列</span>
+        <span>変更頻度: 記事ごと</span>
+      </div>
+    </div>
+
+    <!-- レイヤー2 -->
+    <div class="layer layer--prompt">
+      <span class="layer-tag">レイヤー2: プロンプト（スプレッドシート初期設定行）</span>
+      <h3>全PF・全記事で共通の「作業手順書」</h3>
+      <p class="layer-desc">何を分析するか、どう考えるか、どのフォーマットで出力するか</p>
+      <div class="layer-example">例: 「検索意図を7項目で構造化分析せよ」「構成はこのテンプレートで」</div>
+      <div class="layer-meta">
+        <span>入力元: スプレッドシート 初期設定行</span>
+        <span>変更頻度: パイプライン改善時のみ</span>
+      </div>
+    </div>
+
+    <!-- レイヤー3 -->
+    <div class="layer layer--context">
+      <span class="layer-tag">レイヤー3: PFコンテキスト（writing-context.md）</span>
+      <h3>PFごとに固定の「前提知識」</h3>
+      <p class="layer-desc">サービス概要、読者像、トーン、審査基準、業界知識、CTA設計、一次情報の活用方法</p>
+      <div class="layer-example">例: 「口コミ314件」「審査は5段階承認」「煽り表現NG」「エアコンは5〜8月急増」</div>
+      <div class="layer-meta">
+        <span>入力元: writing-context.md</span>
+        <span>変更頻度: PF情報更新時</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-box">
+      <span class="chip chip--y">個別入力</span>
+      <span class="op">+</span>
+      <span class="chip chip--b">プロンプト</span>
+      <span class="op">+</span>
+      <span class="chip chip--g">コンテキスト</span>
+      <span class="op">=</span>
+      <span class="chip chip--result">1記事のAI入力</span>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────
+  SECTION 2: パイプラインフロー
+─────────────────────────────────────── -->
+<section>
+  <h2>02 — パイプライン全体フロー</h2>
+
+  <div class="pipeline">
+    <!-- 分析フェーズ -->
+    <div class="phase phase--analysis">
+      <div class="phase-header">分析フェーズ</div>
+      <div class="phase-body">
+        <div class="step"><span class="step-num">1-A</span><span class="step-name">検索意図分析（AI）</span></div>
+        <div class="step"><span class="step-num">1-B</span><span class="step-name">一次情報ヒアリング依頼書</span></div>
+        <div class="step"><span class="step-num">2</span><span class="step-name">検索上位記事分析</span></div>
+        <div class="step"><span class="step-num">3</span><span class="step-name">FAQ分析</span></div>
+        <div class="step"><span class="step-num">4</span><span class="step-name">ニーズ優先度付け</span></div>
+      </div>
+    </div>
+
+    <!-- 人間介入 -->
+    <div class="phase phase--human">
+      <div class="phase-header">人間チェック</div>
+      <div class="phase-body">
+        <div class="step"><span class="step-num">1-B</span><span class="step-name">一次情報の回収</span></div>
+        <div class="step"><span class="step-num">8</span><span class="step-name">構成の品質チェック</span></div>
+        <div class="step"><span class="step-num">9</span><span class="step-name">構成の人間修正</span></div>
+        <div class="step"><span class="step-num">13</span><span class="step-name">二次執筆の人間指示</span></div>
+        <div class="step"><span class="step-num">14</span><span class="step-name">最終品質チェック</span></div>
+      </div>
+    </div>
+
+    <!-- 構成フェーズ -->
+    <div class="phase phase--structure">
+      <div class="phase-header">構成フェーズ</div>
+      <div class="phase-body">
+        <div class="step"><span class="step-num">5</span><span class="step-name">構成作成</span></div>
+        <div class="step"><span class="step-num">6</span><span class="step-name">構成ブラッシュアップ</span></div>
+        <div class="step"><span class="step-num">7</span><span class="step-name">構成チェック</span></div>
+      </div>
+    </div>
+
+    <!-- 執筆フェーズ -->
+    <div class="phase phase--writing">
+      <div class="phase-header">執筆フェーズ</div>
+      <div class="phase-body">
+        <div class="step"><span class="step-num">10</span><span class="step-name">一次執筆</span></div>
+        <div class="step"><span class="step-num">11</span><span class="step-name">執筆チェック</span></div>
+        <div class="step"><span class="step-num">12</span><span class="step-name">二次執筆</span></div>
+        <div class="step"><span class="step-num">15</span><span class="step-name">HTML化</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────
+  SECTION 3: コンテキスト × ステップ マッピング
+─────────────────────────────────────── -->
+<section>
+  <h2>03 — writing-context.md のどのセクションが、どのフェーズで効くか</h2>
+
+  <div class="mapping-grid">
+    <!-- ヘッダー行 -->
+    <div class="cell cell--header"></div>
+    <div class="cell cell--header" style="color:#5b21b6;">分析</div>
+    <div class="cell cell--header" style="color:#1e40af;">構成</div>
+    <div class="cell cell--header" style="color:#065f46;">執筆</div>
+    <div class="cell cell--header" style="color:#92600a;">チェック</div>
+
+    <!-- 1. サービス概要 -->
+    <div class="cell cell--row-header"><span class="section-num">1</span>サービス概要</div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+
+    <!-- 2. 対応カテゴリ -->
+    <div class="cell cell--row-header"><span class="section-num">2</span>対応カテゴリ</div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+
+    <!-- 3. 読者像 -->
+    <div class="cell cell--row-header"><span class="section-num">3</span>読者像・検索文脈</div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+
+    <!-- 4. トーン -->
+    <div class="cell cell--row-header"><span class="section-num">4</span>トーン・表現ルール</div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+
+    <!-- 5. 独自価値 -->
+    <div class="cell cell--row-header"><span class="section-num">5</span>独自価値・E-E-A-T</div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+
+    <!-- 6. 業界知識 -->
+    <div class="cell cell--row-header"><span class="section-num">6</span>業界固有の注意点</div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+
+    <!-- 7. 競合 -->
+    <div class="cell cell--row-header"><span class="section-num">7</span>競合との差別化</div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+
+    <!-- 8. CTA設計 -->
+    <div class="cell cell--row-header"><span class="section-num">8</span>CTA設計</div>
+    <div class="cell cell--center"><span class="dot dot--none"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+
+    <!-- 9. 一次情報 -->
+    <div class="cell cell--row-header"><span class="section-num">9</span>一次情報の活用</div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+
+    <!-- 10. AISO -->
+    <div class="cell cell--row-header"><span class="section-num">10</span>AISO対策</div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--primary"></span></div>
+    <div class="cell cell--center"><span class="dot dot--secondary"></span></div>
+  </div>
+
+  <div style="display:flex; gap:24px; margin-top:16px; font-size:12px; color:#888;">
+    <div style="display:flex; align-items:center; gap:6px;"><span class="dot dot--primary" style="width:14px;height:14px;"></span> 強く影響</div>
+    <div style="display:flex; align-items:center; gap:6px;"><span class="dot dot--secondary" style="width:14px;height:14px;"></span> 参考レベル</div>
+    <div style="display:flex; align-items:center; gap:6px;"><span class="dot dot--none" style="width:14px;height:14px;"></span> 不要</div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────
+  SECTION 4: 重複の棲み分け
+─────────────────────────────────────── -->
+<section>
+  <h2>04 — プロンプトとコンテキストの棲み分け</h2>
+
+  <div class="overlap-container">
+    <!-- プロンプト側 -->
+    <div class="overlap-col overlap-col--prompt">
+      <h3>プロンプト（スプレッドシート）</h3>
+      <p class="subtitle">= 「どう考え、どう出力するか」の手順書</p>
+      <div class="overlap-item"><strong>検索意図を歪めるな</strong><br>→ AIへの行動制約</div>
+      <div class="overlap-item"><strong>7項目で構造化分析せよ</strong><br>→ 出力フォーマットの指定</div>
+      <div class="overlap-item"><strong>一次情報を重視せよ</strong><br>→ 抽象的な品質基準</div>
+      <div class="overlap-item"><strong>ペルソナを勝手に推測するな</strong><br>→ 禁止ルール</div>
+    </div>
+
+    <!-- 中央の接続 -->
+    <div class="overlap-center">
+      <div class="overlap-label">相互<br>補完</div>
+    </div>
+
+    <!-- コンテキスト側 -->
+    <div class="overlap-col overlap-col--context">
+      <h3>コンテキスト（writing-context.md）</h3>
+      <p class="subtitle">= 「何を前提にするか」の知識ベース</p>
+      <div class="overlap-item"><strong>読者は電気工事の知識ゼロ</strong><br>→ 推測不要な正解の読者像</div>
+      <div class="overlap-item"><strong>審査は5段階承認フロー</strong><br>→ E-E-A-Tの具体的な根拠</div>
+      <div class="overlap-item"><strong>口コミ314件、領収書付き</strong><br>→ 引用可能な一次情報の実体</div>
+      <div class="overlap-item"><strong>煽り表現NG、価格は幅で提示</strong><br>→ PF固有のトーンルール</div>
+    </div>
+  </div>
+</section>
+
+<!-- ──────────────────────────────────────
+  SECTION 5: n8n注入イメージ
+─────────────────────────────────────── -->
+<section>
+  <h2>05 — n8nでの注入イメージ（各ステップ実行時）</h2>
+
+  <div class="inject-flow">
+    <div class="inject-node inject-node--source">
+      <h4>スプレッドシート</h4>
+      <p>Step 0 の個別入力<br>+ 初期設定行のプロンプト</p>
+    </div>
+    <div class="inject-arrow">+</div>
+    <div class="inject-node inject-node--source" style="border-color:#a7f3d0;">
+      <h4>writing-context.md</h4>
+      <p>PF固有コンテキスト<br>（全文 or セクション抽出）</p>
+    </div>
+    <div class="inject-arrow">+</div>
+    <div class="inject-node inject-node--source">
+      <h4>前ステップ出力</h4>
+      <p>検索意図分析結果<br>構成案 etc.</p>
+    </div>
+    <div class="inject-arrow">→</div>
+    <div class="inject-node inject-node--merge">
+      <h4>プロンプト合成</h4>
+      <p>3つを結合してAIに送信</p>
+    </div>
+    <div class="inject-arrow">→</div>
+    <div class="inject-node inject-node--output">
+      <h4>AI出力</h4>
+      <p>次ステップの入力 or<br>最終成果物</p>
+    </div>
+  </div>
+</section>
+
+<!-- フッター -->
+<footer class="page-footer">
+  SFEC AIライティングパイプライン設計図 — 2026-04-09 作成
+</footer>
+
+</body>
+</html>
